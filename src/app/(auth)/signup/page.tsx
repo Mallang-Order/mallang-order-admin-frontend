@@ -102,7 +102,7 @@ export default function SignUp() {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            adminName: storeName,
+            storeName: storeName,
           }),
         }
       );
