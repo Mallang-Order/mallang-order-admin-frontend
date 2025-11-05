@@ -3,22 +3,24 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+// import { useRouter } from 'next/navigation'; // Removed for compatibility
+// import Link from 'next/link'; // Removed for compatibility
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 const signUpSchema = z.object({
   name: z.string().min(1, '이름을 입력해주세요'),
   storeName: z.string().min(1, 'Store name is required'),
+  storeNameEn: z.string().min(1, 'Store English name is required'), // 추가
   email: z.string().min(1, 'Email is required').email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
+
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
 export default function SignUp() {
-  const router = useRouter();
+  // const router = useRouter(); // Removed for compatibility
   const [isEmailVerified, setIsEmailVerified] = useState(false);
   const [isStoreNameChecked, setIsStoreNameChecked] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
@@ -36,6 +38,7 @@ export default function SignUp() {
 
   const email = watch('email');
   const storeName = watch('storeName');
+  const storeNameEn = watch('storeNameEn');
   const name = watch('name');
 
   const handleEmailVerification = async () => {
@@ -103,6 +106,7 @@ export default function SignUp() {
           },
           body: JSON.stringify({
             storeName: storeName,
+            storeNameEn: storeNameEn,
           }),
         }
       );
@@ -123,44 +127,45 @@ export default function SignUp() {
     setValue('name', '');
   };
 
-  const onSubmit = async (data: SignUpFormData) => {
-    if (!isEmailVerified) {
-      toast('이메일 인증이 필요합니다.');
-      return;
-    }
-    if (!isStoreNameChecked) {
-      toast('가게 이름 중복 확인이 필요합니다.');
-      return;
-    }
+const onSubmit = async (data: SignUpFormData) => {
+  if (!isEmailVerified) {
+    toast('이메일 인증이 필요합니다.');
+    return;
+  }
+  if (!isStoreNameChecked) {
+    toast('가게 이름 중복 확인이 필요합니다.');
+    return;
+  }
 
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/admin/join`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: data.email,
-            password: data.password,
-            adminName: data.name,
-            storeName: data.storeName,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('회원가입에 실패했습니다.');
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/admin/join`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          adminName: data.name,
+          storeName: data.storeName,
+          storeNameEn: data.storeNameEn, // 영어 이름 추가
+        }),
       }
+    );
 
-      toast('회원가입이 완료되었습니다.');
-      router.push('/login');
-    } catch (error: any) {
-      console.error('Sign-up failed:', error);
-      toast(error.message || '회원가입에 실패했습니다.');
+    if (!response.ok) {
+      throw new Error('회원가입에 실패했습니다.');
     }
-  };
+
+    toast('회원가입이 완료되었습니다.');
+    // router.push('/login'); // Replaced for compatibility
+    window.location.href = '/login';
+  } catch (error: any) {
+    console.error('Sign-up failed:', error);
+    toast(error.message || '회원가입에 실패했습니다.');
+  }
+};
+
 
   return (
     <div className='min-h-screen flex justify-center bg-white py-12 px-4 sm:px-6 lg:px-8'>
@@ -204,33 +209,49 @@ export default function SignUp() {
             )}
           </div>
 
-          {/* 가게 이름 */}
-          {/* 스토어네임 부분만 수정 */}
+          {/* 가게 이름 (한글) */}
           <div className='flex flex-col mb-4'>
-            <label htmlFor='storeName'>Store Name</label>
+            <label htmlFor='storeName'>Store Name (Korean)</label>
+            <input
+              id='storeName'
+              type='text'
+              {...register('storeName')}
+              className={`appearance-none rounded-[8px] block w-full px-3 py-2 border ${
+                errors.storeName ? 'border-indigo-600' : 'border-gray-300'
+              } placeholder-gray-500 text-gray-900 focus:outline-none focus:border-indigo-600 sm:text-sm`}
+              placeholder='말랑가게'
+            />
+            {errors.storeName && (
+              <p className='mt-1 text-sm text-indigo-600'>{errors.storeName.message}</p>
+            )}
+          </div>
+
+          {/* 가게 이름 (영어) 및 중복 확인 */}
+          <div className='flex flex-col mb-4'>
+            <label htmlFor='storeNameEn'>Store Name (English)</label>
             <div className='flex gap-3 items-center'>
               <input
-                id='storeName'
+                id='storeNameEn'
                 type='text'
-                {...register('storeName')}
+                {...register('storeNameEn')}
                 className={`appearance-none rounded-[8px] block w-full px-3 py-2 border ${
-                  errors.storeName ? 'border-indigo-600' : 'border-gray-300'
+                  errors.storeNameEn ? 'border-indigo-600' : 'border-gray-300'
                 } placeholder-gray-500 text-gray-900 focus:outline-none focus:border-indigo-600 sm:text-sm`}
-                placeholder='Store Name'
-                style={{ minHeight: '38px' }}  // 높이 고정으로 줄임 (원하는 높이로 조절 가능)
+                placeholder='Mallang Store'
+                style={{ minHeight: '38px' }}
               />
               <button
                 type='button'
                 onClick={handleStoreNameCheck}
-                disabled={!storeName || isStoreNameChecked}
+                disabled={!storeName || !storeNameEn || isStoreNameChecked}
                 className='border border-indigo-600 rounded-[8px] px-4 py-1.5 font-normal text-indigo-600 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0'
-                style={{ height: '38px' }}  // 버튼 높이도 인풋과 맞춤
+                style={{ height: '38px' }}
               >
                 {isStoreNameChecked ? '확인완료' : '중복확인'}
               </button>
             </div>
-            {errors.storeName && (
-              <p className='mt-1 text-sm text-indigo-600'>{errors.storeName.message}</p>
+            {errors.storeNameEn && (
+              <p className='mt-1 text-sm text-indigo-600'>{errors.storeNameEn.message}</p>
             )}
           </div>
 
@@ -314,13 +335,14 @@ export default function SignUp() {
           </button>
         </form>
 
-        <Link
+        <a
           href='/login'
           className='font-medium text-indigo-600 w-[360px] flex justify-center mt-[18px]'
         >
           이미 회원이신가요? Login
-        </Link>
+        </a>
       </div>
     </div>
   );
 }
+

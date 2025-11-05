@@ -28,13 +28,18 @@ export default function Dashboard() {
         `${process.env.NEXT_PUBLIC_API_URL}/api/admin/store-info`
       );
 
+      if (!response.ok) {
+        // 서버에서 500이나 404 주면 여기서 바로 에러 처리
+        throw new Error(`서버 오류: ${response.status}`);
+      }
+
       const data: StoreInfo = await response.json();
       setFormData((prev) => ({
         ...prev,
         email: data.email,
         adminName: data.adminName,
         storeName: data.storeName,
-        tableCount: data.kioskCount.toString(),
+        tableCount: data.kioskCount ? data.kioskCount.toString() : "0",
       }));
     } catch (error) {
       console.error('Error fetching store info:', error);

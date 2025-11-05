@@ -54,17 +54,35 @@ export default function Login() {
         throw new Error('Login failed');
       }
 
+            // 1. API 응답에서 토큰 받아오기 (가장 중요!)
       const { accessToken, refreshToken } = await response.json();
 
-      // Store tokens in localStorage
+      // 2. 받아온 토큰이 올바른지 콘솔에서 확인
+      console.log('✅ Received from API:');
+      console.log('Access Token:', accessToken);
+      console.log('Refresh Token:', refreshToken);
+
+      if (!accessToken || !refreshToken) {
+        toast.error('서버로부터 토큰을 받지 못했습니다.');
+        return;
+      }
+
+      // 3. 토큰 저장
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
 
-      // Store tokens in cookies
-      document.cookie = `accessToken=${accessToken}; path=/`;
-      document.cookie = `refreshToken=${refreshToken}; path=/`;
+      // path=/; secure; samesite=strict 와 같은 옵션을 추가하는 것이 좋습니다.
+      document.cookie = `accessToken=${accessToken}; path=/;`;
+      document.cookie = `refreshToken=${refreshToken}; path=/;`;
 
-      router.push('/dashboard'); // Redirect to dashboard after successful login
+      // 4. 저장 후 확인
+      console.log('✅ Verifying storage:');
+      console.log('LocalStorage (accessToken):', localStorage.getItem('accessToken'));
+      console.log('Cookies:', document.cookie);
+
+      toast.success('로그인 성공!');
+      router.push('/dashboard'); // 대시보드로 리디렉션
+
     } catch (error) {
       console.error('Login failed:', error);
       toast('로그인에 실패했습니다');
